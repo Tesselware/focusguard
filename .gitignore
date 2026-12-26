@@ -1,0 +1,18 @@
+# .NET build outputs
+**/bin/
+**/obj/
+
+# IDE files
+.vs/
+*.user
+*.suo
+
+# Local diagnostics
+FocusGuard-startup-error.log
+build.log
+
+release/**/*.zip
+release/**/*.exe
+artifacts/**/*.zip
+artifacts/**/*.exe
+

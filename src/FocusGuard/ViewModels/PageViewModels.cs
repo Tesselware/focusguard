@@ -1,0 +1,202 @@
+using System.IO;
+using System.Globalization;
+using System.Text.Json;
+using Tesselware.FocusGuard.Core.Models;
+using Tesselware.FocusGuard.Core.Services;
+
+namespace Tesselware.FocusGuard.ViewModels;
+
+public abstract class PageViewModel : ObservableObject
+{
+    protected PageViewModel(string title, string subtitle)
+    {
+        Title = title;
+        Subtitle = subtitle;
+    }
+
+    public string Title { get; }
+    public string Subtitle { get; }
+}
+
+public sealed class TodayPageViewModel : PageViewModel
+{
+    private readonly LocalPlanReader _reader;
+    private readonly Action<FocusBlock>? _startFocusAction;
+    private readonly Func<bool>? _canStartFocus;
+    private readonly CultureInfo _culture = CultureInfo.GetCultureInfo("ru-RU");
+    private TodayPlan? _plan;
+    private bool _isBusy;
+    private string? _errorMessage;
+
+    public TodayPageViewModel(
+        LocalPlanReader reader,
+        Action<FocusBlock>? startFocusAction = null,
+        Func<bool>? canStartFocus = null)
+        : base("Сегодня", "План фокуса и ближайшие напоминания")
+    {
+        _reader = reader;
+        _startFocusAction = startFocusAction;
+        _canStartFocus = canStartFocus;
+        Blocks = new List<FocusBlock>();
+        Reminders = new List<ReminderItem>();
+        LoadCommand = new AsyncRelayCommand(LoadAsync, () => !IsBusy);
+        StartFocusCommand = new RelayCommand(_ => StartNextFocus(), _ => CanStartFocus);
+    }
+
+    public IReadOnlyList<FocusBlock> Blocks { get; private set; }
+    public IReadOnlyList<ReminderItem> Reminders { get; private set; }
+    public AsyncRelayCommand LoadCommand { get; }
+    public RelayCommand StartFocusCommand { get; }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                LoadCommand.RaiseCanExecuteChanged();
+                StartFocusCommand.RaiseCanExecuteChanged();
+                OnPropertyChanged(nameof(IsReady));
+                OnPropertyChanged(nameof(IsEmpty));
+                OnPropertyChanged(nameof(CanStartFocus));
+                OnPropertyChanged(nameof(StartFocusLabel));
+            }
+        }
+    }
+
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        private set
+        {
+            if (SetProperty(ref _errorMessage, value))
+            {
+                OnPropertyChanged(nameof(HasError));
+                OnPropertyChanged(nameof(IsReady));
+                OnPropertyChanged(nameof(IsEmpty));
+                OnPropertyChanged(nameof(CanStartFocus));
+                OnPropertyChanged(nameof(StartFocusLabel));
+            }
+        }
+    }
+
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool IsReady => !IsBusy && !HasError && _plan is not null;
+    public bool IsEmpty => IsReady && Blocks.Count == 0;
+    public bool CanStartFocus => IsReady && Blocks.Any(block => !block.IsCompleted) && (_canStartFocus?.Invoke() ?? true);
+    public string StartFocusLabel => CanStartFocus ? "Начать следующий блок" : "Нет доступных блоков";
+
+    public string DateLabel => _plan is null
+        ? "Сегодня"
+        : Capitalize(_plan.Date.ToDateTime(TimeOnly.MinValue).ToString("dddd, d MMMM", _culture));
+
+    public string ProgressLabel => _plan is null
+        ? "—"
+        : $"{_plan.CompletedMinutes} из {_plan.GoalMinutes} мин";
+
+    public string RemainingLabel
+    {
+        get
+        {
+            if (_plan is null)
+            {
+                return "План загружается";
+            }
+
+            var remaining = Math.Max(0, _plan.GoalMinutes - _plan.CompletedMinutes);
+            return remaining == 0 ? "Цель выполнена" : $"Осталось {remaining} мин до цели";
+        }
+    }
+
+    public double ProgressPercent => _plan is null
+        ? 0
+        : Math.Min(100, Math.Round((double)_plan.CompletedMinutes / _plan.GoalMinutes * 100, 1));
+
+    public string Note => _plan?.Note ?? "Локальный план появится после загрузки.";
+
+    public async Task LoadAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        OnPropertyChanged(nameof(DateLabel));
+        OnPropertyChanged(nameof(ProgressLabel));
+        OnPropertyChanged(nameof(RemainingLabel));
+        OnPropertyChanged(nameof(ProgressPercent));
+        OnPropertyChanged(nameof(Note));
+
+        try
+        {
+            var plan = await _reader.LoadTodayAsync();
+            _plan = plan;
+            Blocks = plan.Blocks;
+            Reminders = plan.Reminders;
+        }
+        catch (FileNotFoundException)
+        {
+            _plan = null;
+            Blocks = Array.Empty<FocusBlock>();
+            Reminders = Array.Empty<ReminderItem>();
+            ErrorMessage = "Локальный план не найден. Проверьте, что файл Data/today.json находится рядом с приложением.";
+        }
+        catch (JsonException)
+        {
+            _plan = null;
+            Blocks = Array.Empty<FocusBlock>();
+            Reminders = Array.Empty<ReminderItem>();
+            ErrorMessage = "Локальный план содержит ошибку формата. Исправьте JSON и загрузите данные снова.";
+        }
+        catch (InvalidDataException ex)
+        {
+            _plan = null;
+            Blocks = Array.Empty<FocusBlock>();
+            Reminders = Array.Empty<ReminderItem>();
+            ErrorMessage = ex.Message;
+        }
+        catch (Exception)
+        {
+            _plan = null;
+            Blocks = Array.Empty<FocusBlock>();
+            Reminders = Array.Empty<ReminderItem>();
+            ErrorMessage = "Не удалось прочитать локальный план. Попробуйте загрузить данные снова.";
+        }
+        finally
+        {
+            IsBusy = false;
+            OnPropertyChanged(nameof(Blocks));
+            OnPropertyChanged(nameof(Reminders));
+            OnPropertyChanged(nameof(DateLabel));
+            OnPropertyChanged(nameof(ProgressLabel));
+            OnPropertyChanged(nameof(RemainingLabel));
+            OnPropertyChanged(nameof(ProgressPercent));
+            OnPropertyChanged(nameof(Note));
+            OnPropertyChanged(nameof(IsReady));
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(CanStartFocus));
+            OnPropertyChanged(nameof(StartFocusLabel));
+            StartFocusCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    private void StartNextFocus()
+    {
+        var nextBlock = Blocks.FirstOrDefault(block => !block.IsCompleted);
+        if (nextBlock is not null && CanStartFocus)
+        {
+            _startFocusAction?.Invoke(nextBlock);
+        }
+    }
+
+    private static string Capitalize(string value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? value
+            : char.ToUpper(value[0], CultureInfo.GetCultureInfo("ru-RU")) + value[1..];
+    }
+}
+

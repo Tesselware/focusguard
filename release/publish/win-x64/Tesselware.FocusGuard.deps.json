@@ -1,0 +1,40 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0/win-x64",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {},
+    ".NETCoreApp,Version=v8.0/win-x64": {
+      "Tesselware.FocusGuard/0.1.0": {
+        "dependencies": {
+          "FocusGuard.Core": "0.1.0"
+        },
+        "runtime": {
+          "Tesselware.FocusGuard.dll": {}
+        }
+      },
+      "FocusGuard.Core/0.1.0": {
+        "runtime": {
+          "FocusGuard.Core.dll": {
+            "assemblyVersion": "0.1.0.0",
+            "fileVersion": "0.1.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Tesselware.FocusGuard/0.1.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "FocusGuard.Core/0.1.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

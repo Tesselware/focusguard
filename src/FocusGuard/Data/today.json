@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-26",
+  "goalMinutes": 240,
+  "completedMinutes": 95,
+  "note": "Спокойный темп. Оставьте место для короткой паузы после второго блока.",
+  "blocks": [
+    {
+      "id": "focus-01",
+      "title": "Разобрать входящие задачи",
+      "start": "09:30",
+      "durationMinutes": 45,
+      "status": "completed"
+    },
+    {
+      "id": "focus-02",
+      "title": "Собрать план релиза",
+      "start": "11:00",
+      "durationMinutes": 50,
+      "status": "scheduled"
+    },
+    {
+      "id": "focus-03",
+      "title": "Тихий блок для сложной задачи",
+      "start": "14:30",
+      "durationMinutes": 60,
+      "status": "scheduled"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "reminder-01",
+      "title": "Проверить почту после фокуса",
+      "time": "12:05",
+      "kind": "once"
+    },
+    {
+      "id": "reminder-02",
+      "title": "Сделать паузу и пройтись",
+      "time": "15:35",
+      "kind": "daily"
+    }
+  ]
+}

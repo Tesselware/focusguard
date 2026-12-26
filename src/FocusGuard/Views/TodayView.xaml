@@ -1,0 +1,192 @@
+<UserControl x:Class="Tesselware.FocusGuard.Views.TodayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <Style x:Key="StatusDotStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="0.8*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="0.8*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" MinHeight="156">
+                    <StackPanel>
+                        <TextBlock Text="ФОКУС СЕГОДНЯ"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding ProgressLabel}" FontSize="31" FontWeight="SemiBold" Margin="0,14,0,0" />
+                        <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Style="{StaticResource FocusProgressStyle}" Margin="0,15,0,0" />
+                        <TextBlock Text="{Binding RemainingLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,9,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" MinHeight="156">
+                    <StackPanel>
+                        <TextBlock Text="ДАТА" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding DateLabel}" FontSize="20" FontWeight="SemiBold" Margin="0,14,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="Тихий план без перегрузки" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="4" Style="{StaticResource SoftCardStyle}" MinHeight="156">
+                    <StackPanel>
+                        <TextBlock Text="СОСТОЯНИЕ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Ellipse Width="9" Height="9" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Локальные данные" FontSize="16" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <TextBlock Text="Без аккаунта и синхронизации" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource SoftCardStyle}" Margin="0,18,0,0" Padding="14,12">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource AccentBrush}" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding Note}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,18,0,0" Padding="20">
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="План на сегодня" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="Блоки, сохранённые в локальном файле" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Button DockPanel.Dock="Right"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding LoadCommand}"
+                                AutomationProperties.Name="Перечитать план">
+                            <TextBlock Text="Перечитать" />
+                        </Button>
+                    </DockPanel>
+
+                    <Border Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"
+                            Background="{DynamicResource AccentSubtleBrush}"
+                            CornerRadius="10"
+                            Padding="14"
+                            Margin="0,18,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <ProgressBar IsIndeterminate="True" Width="90" Height="6" Style="{StaticResource FocusProgressStyle}" Margin="0,0,12,0" />
+                            <TextBlock Text="Читаем локальный план…" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}}"
+                            Background="#FFF2F0"
+                            BorderBrush="{DynamicResource ErrorBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="14"
+                            Margin="0,18,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Не удалось загрузить план" FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}" />
+                            <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Blocks}" Margin="0,18,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource MutedSurfaceBrush}" CornerRadius="10" Padding="14" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="●"
+                                                   FontSize="14"
+                                                   Style="{StaticResource StatusDotStyle}"
+                                                   VerticalAlignment="Top"
+                                                   Margin="0,2,0,0" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding StatusLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding Start}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding DurationMinutes, StringFormat={}{0} мин}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="На этот день пока нет запланированных блоков."
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,18,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="0.8*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Ближайшие напоминания" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Только чтение в текущем MVP" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,12" />
+                        <ItemsControl ItemsSource="{Binding Reminders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,7,0,7">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="56" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Time}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}" FontSize="13" />
+                                            <TextBlock Text="{Binding KindLabel}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource SoftCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Что дальше" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Запустите следующий блок с кнопки выше. Таймер работает в разделе «Фокус», а системные уведомления будут добавлены позже." FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                        <Button Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding StartFocusCommand}"
+                                IsEnabled="{Binding CanStartFocus}"
+                                Margin="0,18,0,0"
+                                AutomationProperties.Name="Начать следующий блок фокуса">
+                            <TextBlock Text="{Binding StartFocusLabel}" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
+
