@@ -1,4 +1,6 @@
 # Tesselware FocusGuard
+[Product page](https://tesselware.github.io/site/apps/focusguard/) · [Latest release](https://github.com/Tesselware/focusguard/releases/latest) · [Actions](https://github.com/Tesselware/focusguard/actions)
+
 
 FocusGuard. Локальный планировщик фокуса для Windows. Он помогает увидеть план на сегодня и ближайшие напоминания в спокойном Fluent-интерфейсе.
 
@@ -105,5 +107,6 @@ powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 Артефакт появится в `release/Tesselware-FocusGuard-0.1.0-win-x64.zip`. Исходник Inno Setup находится в `installer/FocusGuard.iss`. Подробности описаны в [installer/README.md](installer/README.md) и [release/README.md](release/README.md).
 
 Политика приватности MVP находится в [docs/privacy.md](docs/privacy.md). Лицензия проекта: [MIT](LICENSE).
+
 
 
