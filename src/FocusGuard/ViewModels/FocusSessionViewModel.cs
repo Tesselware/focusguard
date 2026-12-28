@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO;
+using System.Text.Json;
 using System.Windows.Threading;
 using Tesselware.FocusGuard.Core.Models;
 
@@ -10,6 +12,9 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
     private readonly Func<DateTimeOffset> _now;
     private readonly DispatcherTimer _timer;
     private FocusSession? _session;
+    private readonly string _sessionPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Tesselware", "FocusGuard", "focus-session.json");
 
     public FocusPageViewModel(Func<DateTimeOffset>? now = null)
         : base("Фокус", "Сессия сосредоточенной работы")
@@ -99,6 +104,28 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
 
     public string StartButtonLabel => CanStart ? "Начать 25 минут" : "Сессия идёт";
 
+    public async Task RestoreAsync()
+    {
+        try
+        {
+            if (!File.Exists(_sessionPath)) return;
+            await using var stream = File.OpenRead(_sessionPath);
+            var restored = await JsonSerializer.DeserializeAsync<FocusSession>(stream);
+            if (restored is null) return;
+            _session = restored.Advance(_now());
+            if (_session.Status == FocusSessionStatus.Running) _timer.Start();
+            RefreshProperties();
+        }
+        catch (JsonException)
+        {
+            // Повреждённая локальная сессия не должна ломать запуск приложения.
+        }
+        catch (IOException)
+        {
+            // Файл может быть временно занят другой копией приложения.
+        }
+    }
+
     public bool StartFromBlock(FocusBlock block)
     {
         ArgumentNullException.ThrowIfNull(block);
@@ -128,6 +155,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
 
         _session = _session.Pause(_now());
         _timer.Stop();
+        Persist();
         RefreshProperties();
     }
 
@@ -145,6 +173,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         }
 
         RefreshProperties();
+        Persist();
     }
 
     public void Finish()
@@ -156,6 +185,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
 
         _session = _session.Complete(_now());
         _timer.Stop();
+        Persist();
         RefreshProperties();
     }
 
@@ -169,6 +199,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
     {
         _session = FocusSession.Create(title, duration).Start(_now());
         _timer.Start();
+        Persist();
         RefreshProperties();
     }
 
@@ -187,6 +218,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         }
 
         RefreshProperties();
+        Persist();
     }
 
     private void RefreshProperties()
@@ -211,6 +243,19 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         PauseCommand.RaiseCanExecuteChanged();
         ResumeCommand.RaiseCanExecuteChanged();
         FinishCommand.RaiseCanExecuteChanged();
+    }
+
+    private void Persist()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_sessionPath)!);
+            File.WriteAllText(_sessionPath, JsonSerializer.Serialize(_session, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (IOException)
+        {
+            // Persistence is best-effort and must not interrupt a running focus session.
+        }
     }
 
     private static string FormatClock(TimeSpan value)

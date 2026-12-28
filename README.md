@@ -81,9 +81,9 @@ docs                       архитектура, UX и модель угроз
 
 ## Ограничения текущей версии
 
-- Сессия фокуса действует только в текущем запуске приложения и пока не сохраняется в SQLite.
+Текущая сессия сохраняется локально в `%LOCALAPPDATA%\\Tesselware\\FocusGuard\\focus-session.json` и восстанавливается после перезапуска.
 - Системные уведомления и системный трей не подключены.
-- Данные не редактируются из интерфейса.
+План и напоминания читаются из `Data/today.json`, а активная фокус-сессия сохраняется автоматически.
 - Синхронизация, аккаунты и сеть отсутствуют.
 - Строки интерфейса пока находятся в XAML и view model. Ресурсы `ru` и `en` появятся до добавления английского режима.
 - Подписанный установщик ещё не собирается.
@@ -107,6 +107,7 @@ powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 Артефакт появится в `release/Tesselware-FocusGuard-0.1.0-win-x64.zip`. Исходник Inno Setup находится в `installer/FocusGuard.iss`. Подробности описаны в [installer/README.md](installer/README.md) и [release/README.md](release/README.md).
 
 Политика приватности MVP находится в [docs/privacy.md](docs/privacy.md). Лицензия проекта: [MIT](LICENSE).
+
 
 
 

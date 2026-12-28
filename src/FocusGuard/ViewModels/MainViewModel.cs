@@ -85,6 +85,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public async Task InitializeAsync()
     {
+        await _focusPage.RestoreAsync();
         await _todayPage.LoadAsync();
         await _remindersPage.LoadAsync();
     }
