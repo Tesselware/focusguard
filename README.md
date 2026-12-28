@@ -5,7 +5,7 @@
 FocusGuard. Локальный планировщик фокуса для Windows. Он помогает увидеть план на сегодня и ближайшие напоминания в спокойном Fluent-интерфейсе.
 
 Бренд проекта: Tesselware Labs. Теглайн бренда: `Open-source tools for a calmer Windows.`
-Версия MVP: `0.1.0`.
+Версия MVP: `0.2.0`.
 
 ## Что есть в MVP
 
@@ -17,6 +17,9 @@ FocusGuard. Локальный планировщик фокуса для Window
 - Светлая и тёмная тема.
 - Явные состояния загрузки, ошибки и пустого плана.
 - Рабочая сессия фокуса с целевым временем, паузой и завершением.
+- Локальное persistence-хранилище с backup и восстановлением.
+- Профили фокуса, история и создание напоминаний.
+- Windows tray, `Ctrl+Alt+F` и balloon notifications.
 - Безопасный локальный режим без сетевых запросов.
 
 ## Требования
@@ -63,9 +66,9 @@ dotnet run --project tests/FocusGuard.Tests/FocusGuard.Tests.csproj --configurat
 
 Собранный executable находится в `src/FocusGuard/bin/Release/net8.0-windows/`.
 
-## Локальный план
+## Локальное состояние
 
-`Data/today.json` содержит локальный read-only источник. Приложение не изменяет файл. Если файл отсутствует или содержит ошибку, UI показывает сообщение и оставляет возможность перечитать его после исправления.
+`Data/today.json` используется как начальный seed. После первого запуска рабочее состояние сохраняется в `%LOCALAPPDATA%\\Tesselware\\FocusGuard`. Приложение создаёт backup перед заменой состояния.
 
 Минимальная схема и правила валидации описаны в [docs/architecture.md](docs/architecture.md).
 
@@ -81,9 +84,7 @@ docs                       архитектура, UX и модель угроз
 
 ## Ограничения текущей версии
 
-Текущая сессия сохраняется локально в `%LOCALAPPDATA%\\Tesselware\\FocusGuard\\focus-session.json` и восстанавливается после перезапуска.
-- Системные уведомления и системный трей не подключены.
-План и напоминания читаются из `Data/today.json`, а активная фокус-сессия сохраняется автоматически.
+- Официальные Windows Toast notifications ещё не подключены. Используются balloon notifications tray.
 - Синхронизация, аккаунты и сеть отсутствуют.
 - Строки интерфейса пока находятся в XAML и view model. Ресурсы `ru` и `en` появятся до добавления английского режима.
 - Подписанный установщик ещё не собирается.
@@ -104,9 +105,11 @@ Portable ZIP можно создать так:
 powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 ```
 
-Артефакт появится в `release/Tesselware-FocusGuard-0.1.0-win-x64.zip`. Исходник Inno Setup находится в `installer/FocusGuard.iss`. Подробности описаны в [installer/README.md](installer/README.md) и [release/README.md](release/README.md).
+Артефакт появится в `release/Tesselware-FocusGuard-0.2.0-win-x64.zip`. Исходник Inno Setup находится в `installer/FocusGuard.iss`. Подробности описаны в [installer/README.md](installer/README.md) и [release/README.md](release/README.md).
 
 Политика приватности MVP находится в [docs/privacy.md](docs/privacy.md). Лицензия проекта: [MIT](LICENSE).
+
+
 
 
 
