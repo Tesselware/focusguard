@@ -13,9 +13,11 @@ FocusGuard. Локальный планировщик фокуса для Window
 - Русский главный экран «Сегодня».
 - Чтение локального плана из `Data/today.json`.
 - Прогресс дневной цели, блоки фокуса и ближайшие напоминания.
+- Создание новых блоков фокуса и напоминаний прямо в приложении.
 - Навигация по разделам «Сегодня», «Фокус», «Напоминания» и «Настройки».
 - Светлая и тёмная тема.
 - Явные состояния загрузки, ошибки и пустого плана.
+- Первый запуск с объяснением локального хранения.
 - Рабочая сессия фокуса с целевым временем, паузой и завершением.
 - Локальное persistence-хранилище с backup и восстановлением.
 - Профили фокуса, история и создание напоминаний.
@@ -75,10 +77,12 @@ dotnet run --project tests/FocusGuard.Tests/FocusGuard.Tests.csproj --configurat
 ## Структура проекта
 
 ```text
-src/FocusGuard.Core       модели и read-only загрузчик JSON
+src/FocusGuard.Core       модели, persistence и seed-загрузчик JSON
 src/FocusGuard             WPF UI, view models, темы и пример данных
 tests/FocusGuard.Tests     автономные проверки Core
 docs                       архитектура, UX и модель угроз
+installer                  встроенный installer и Inno Setup source
+scripts                    publish, packaging и smoke-checks
 .github/workflows          CI-заготовка для Windows runner
 ```
 
@@ -90,6 +94,8 @@ docs                       архитектура, UX и модель угроз
 - Подписанный установщик ещё не собирается.
 
 Подробный план этапов находится в [ROADMAP.md](ROADMAP.md).
+
+Список изменений версии находится в [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 Фактические результаты визуальной проверки находятся в [docs/visual-qa.md](docs/visual-qa.md).
 
@@ -105,7 +111,7 @@ Portable ZIP можно создать так:
 powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 ```
 
-Артефакт появится в `release/Tesselware-FocusGuard-0.2.0-win-x64.zip`. Исходник Inno Setup находится в `installer/FocusGuard.iss`. Подробности описаны в [installer/README.md](installer/README.md) и [release/README.md](release/README.md).
+Артефакты появятся в `release/Tesselware-FocusGuard-0.2.0-win-x64.zip` и `release/installer/Tesselware-FocusGuard-0.2.0-setup.exe`. Исходник Inno Setup находится в `installer/FocusGuard.iss`. Подробности описаны в [installer/README.md](installer/README.md) и [release/README.md](release/README.md).
 
 Политика приватности MVP находится в [docs/privacy.md](docs/privacy.md). Лицензия проекта: [MIT](LICENSE).
 

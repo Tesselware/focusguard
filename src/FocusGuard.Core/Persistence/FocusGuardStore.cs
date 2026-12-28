@@ -20,10 +20,12 @@ public sealed class FocusGuardStore
     public FocusGuardStore(string? seedPath = null, string? dataDirectory = null)
     {
         _seedPath = seedPath ?? Path.Combine(AppContext.BaseDirectory, "Data", "today.json");
-        DataDirectory = dataDirectory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Tesselware",
-            "FocusGuard");
+        DataDirectory = dataDirectory
+            ?? Environment.GetEnvironmentVariable("FOCUSGUARD_DATA_DIRECTORY")
+            ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Tesselware",
+                "FocusGuard");
         StatePath = Path.Combine(DataDirectory, "focusguard-state.json");
         BackupPath = Path.Combine(DataDirectory, "focusguard-state.backup.json");
     }
@@ -41,9 +43,20 @@ public sealed class FocusGuardStore
         {
             if (File.Exists(StatePath))
             {
-                CurrentState = await ReadStateAsync(StatePath, cancellationToken);
-                Normalize(CurrentState);
-                return CurrentState;
+                try
+                {
+                    CurrentState = await ReadStateAsync(StatePath, cancellationToken);
+                    Normalize(CurrentState);
+                    return CurrentState;
+                }
+                catch (JsonException)
+                {
+                    return await RecoverFromCorruptStateAsync(cancellationToken);
+                }
+                catch (InvalidDataException)
+                {
+                    return await RecoverFromCorruptStateAsync(cancellationToken);
+                }
             }
 
             var seed = await ReadSeedAsync(cancellationToken);
@@ -134,6 +147,24 @@ public sealed class FocusGuardStore
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
         var state = await JsonSerializer.DeserializeAsync<FocusGuardState>(stream, _jsonOptions, cancellationToken);
         return state ?? throw new InvalidDataException("Файл состояния FocusGuard пуст.");
+    }
+
+    private async Task<FocusGuardState> RecoverFromCorruptStateAsync(CancellationToken cancellationToken)
+    {
+        var corruptPath = StatePath + ".corrupt-" + DateTimeOffset.UtcNow.ToString("yyyyMMddHHmmss");
+        File.Move(StatePath, corruptPath, overwrite: true);
+        if (File.Exists(BackupPath))
+        {
+            CurrentState = await ReadStateAsync(BackupPath, cancellationToken);
+            Normalize(CurrentState);
+            await SaveCoreAsync(cancellationToken);
+            return CurrentState;
+        }
+
+        var seed = await ReadSeedAsync(cancellationToken);
+        CurrentState = FocusGuardStateFactory.FromSeed(seed);
+        await SaveCoreAsync(cancellationToken);
+        return CurrentState;
     }
 
     private async Task<TodayPlan> ReadSeedAsync(CancellationToken cancellationToken)

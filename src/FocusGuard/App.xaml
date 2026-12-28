@@ -127,6 +127,9 @@
             <DataTemplate DataType="{x:Type vm:RemindersPageViewModel}">
                 <views:RemindersView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:HistoryPageViewModel}">
+                <views:HistoryView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsPageViewModel}">
                 <views:SettingsView />
             </DataTemplate>

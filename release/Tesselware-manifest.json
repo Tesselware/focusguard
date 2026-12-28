@@ -1,21 +1,21 @@
 {
   "brand": "Tesselware Labs",
   "product": "10-focusguard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "platform": "win-x64",
   "artifacts": [
     {
       "kind": "portable-zip",
-      "path": "release\\Tesselware-FocusGuard-0.1.0-win-x64.zip",
-      "sha256": "B92555648E6C854BB842565BB99044882B6CD6D295D86EC31FC10F5D82A7AB57",
-      "bytes": 120888
+      "path": "release\\Tesselware-FocusGuard-0.2.0-win-x64.zip",
+      "sha256": "828EB23D009D143C0F9BA6965B2CCC109E7964EFA5D011916C9462ABFC03ADA2",
+      "bytes": 169700
     },
     {
       "kind": "installer-exe",
-      "path": "release\\installer\\Tesselware-FocusGuard-0.1.0-setup.exe",
-      "sha256": "C19E53B639247DE3DE23E7322CD96FA080BE9CAD4CDBFD31A010C786172F72CD",
-      "bytes": 2189109
+      "path": "release\\installer\\Tesselware-FocusGuard-0.2.0-setup.exe",
+      "sha256": "14B8071D32CE0ABDB34BFC44765723D384446D8C7509F112085A1A28FD648A1C",
+      "bytes": 161885322
     }
   ],
-  "generatedAt": "2026-12-26T04:08:57.9725893Z"
+  "generatedAt": "2026-12-28T08:10:55.8468708Z"
 }

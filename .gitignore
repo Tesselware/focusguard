@@ -10,6 +10,11 @@
 # Local diagnostics
 FocusGuard-startup-error.log
 build.log
+*.log
+release/qa-data/
+release/installer-smoke/
+release/installer-staging/
+src/FocusGuard.Installer/Assets/payload.zip
 
 release/**/*.zip
 release/**/*.exe

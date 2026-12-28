@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace Tesselware.FocusGuard;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -24,11 +24,11 @@ public partial class App : Application
             // Logging must not hide the user-facing recovery message.
         }
 
-        MessageBox.Show(
+        System.Windows.MessageBox.Show(
             "FocusGuard столкнулся с неожиданной ошибкой. Диагностика сохранена в %TEMP%\\FocusGuard-startup-error.log.",
             "FocusGuard",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+            System.Windows.MessageBoxButton.OK,
+            System.Windows.MessageBoxImage.Error);
         e.Handled = true;
     }
 }

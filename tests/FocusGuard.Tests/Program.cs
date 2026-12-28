@@ -1,5 +1,6 @@
 using System.Text;
 using Tesselware.FocusGuard.Core.Models;
+using Tesselware.FocusGuard.Core.Persistence;
 using Tesselware.FocusGuard.Core.Services;
 
 namespace Tesselware.FocusGuard.Tests;
@@ -17,7 +18,11 @@ internal static class Program
             ("замораживает остаток на паузе", FreezesRemainingDuringPauseAsync),
             ("сдвигает цель после продолжения", MovesTargetAfterResumeAsync),
             ("завершает сессию при достижении цели", CompletesAtTargetTimeAsync),
-            ("запрещает недопустимые переходы", RejectsInvalidTransitionsAsync)
+            ("запрещает недопустимые переходы", RejectsInvalidTransitionsAsync),
+            ("создаёт локальное состояние и профиль", CreatesPersistentStateAsync),
+            ("создаёт резервную копию и восстанавливает её", RestoresBackupAsync),
+            ("сохраняет активную сессию", PersistsActiveSessionAsync),
+            ("восстанавливает состояние после повреждённого файла", RecoversCorruptStateAsync)
         };
 
         var failures = 0;
@@ -156,6 +161,109 @@ internal static class Program
         Assert.Throws<InvalidOperationException>(() => completed.Start(start.AddMinutes(3)));
         Assert.Throws<InvalidOperationException>(() => completed.Complete(start.AddMinutes(3)));
         return Task.CompletedTask;
+    }
+
+    private static async Task CreatesPersistentStateAsync()
+    {
+        using var fixture = new PlanFixture("""
+        {
+          "date": "2026-12-26",
+          "goalMinutes": 120,
+          "completedMinutes": 10,
+          "blocks": [],
+          "reminders": [{ "id": "rem-1", "title": "Пауза", "time": "10:00", "kind": "once" }]
+        }
+        """);
+        var store = CreateStore(fixture);
+
+        await store.InitializeAsync();
+
+        Assert.Equal(1, store.CurrentState.Profiles.Count);
+        Assert.Equal(1, store.CurrentState.Reminders.Count);
+        Assert.True(!store.CurrentState.Settings.HasCompletedOnboarding);
+        Assert.True(File.Exists(store.StatePath));
+    }
+
+    private static async Task RestoresBackupAsync()
+    {
+        using var fixture = new PlanFixture("""
+        {
+          "date": "2026-12-26",
+          "goalMinutes": 120,
+          "completedMinutes": 10,
+          "blocks": [],
+          "reminders": []
+        }
+        """);
+        var store = CreateStore(fixture);
+        await store.InitializeAsync();
+        store.CurrentState.Settings.Theme = "dark";
+        await store.SaveAsync();
+        store.CurrentState.Settings.Theme = "light";
+        await store.SaveAsync();
+
+        Assert.True(store.HasBackup);
+        await store.RestoreBackupAsync();
+
+        Assert.Equal("dark", store.CurrentState.Settings.Theme);
+    }
+
+    private static async Task PersistsActiveSessionAsync()
+    {
+        using var fixture = new PlanFixture("""
+        {
+          "date": "2026-12-26",
+          "goalMinutes": 120,
+          "completedMinutes": 10,
+          "blocks": [],
+          "reminders": []
+        }
+        """);
+        var store = CreateStore(fixture);
+        await store.InitializeAsync();
+        var started = FocusSession.Create("Сессия", TimeSpan.FromMinutes(25))
+            .Start(Utc(2026, 12, 26, 9, 0));
+        store.CurrentState.ActiveSession = started;
+        await store.SaveAsync();
+
+        var restoredStore = CreateStore(fixture);
+        await restoredStore.InitializeAsync();
+
+        Assert.Equal(FocusSessionStatus.Running, restoredStore.CurrentState.ActiveSession?.Status);
+        Assert.Equal(started.TargetEndAt, restoredStore.CurrentState.ActiveSession?.TargetEndAt);
+    }
+
+    private static async Task RecoversCorruptStateAsync()
+    {
+        using var fixture = new PlanFixture("""
+        {
+          "date": "2026-12-26",
+          "goalMinutes": 120,
+          "completedMinutes": 10,
+          "blocks": [],
+          "reminders": []
+        }
+        """);
+        var store = CreateStore(fixture);
+        await store.InitializeAsync();
+        store.CurrentState.Settings.Theme = "dark";
+        await store.SaveAsync();
+        store.CurrentState.Settings.Theme = "light";
+        await store.SaveAsync();
+        File.WriteAllText(store.StatePath, "{ broken json");
+
+        var recovered = CreateStore(fixture);
+        await recovered.InitializeAsync();
+
+        Assert.Equal("dark", recovered.CurrentState.Settings.Theme);
+        Assert.True(Directory.GetFiles(Path.Combine(fixture.Root, "state"), "focusguard-state.json.corrupt-*").Length == 1);
+    }
+
+    private static FocusGuardStore CreateStore(PlanFixture fixture)
+    {
+        return new FocusGuardStore(
+            Path.Combine(fixture.Root, "Data", "today.json"),
+            Path.Combine(fixture.Root, "state"));
     }
 
     private static DateTimeOffset Utc(int year, int month, int day, int hour, int minute)

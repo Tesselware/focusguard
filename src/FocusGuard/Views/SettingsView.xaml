@@ -39,10 +39,61 @@
 
             <Border Style="{StaticResource CardStyle}" Margin="0,18,0,0" Padding="22">
                 <StackPanel>
+                    <TextBlock Text="Профили фокуса" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="Активный профиль задаёт длительность нового блока." FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,14" />
+                    <ItemsControl ItemsSource="{Binding Profiles}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding DataContext.SelectProfileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" HorizontalContentAlignment="Left" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="  ·  " Foreground="{DynamicResource TextMutedBrush}" />
+                                        <TextBlock Text="{Binding FocusMinutes, StringFormat={}{0} мин}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" Padding="8" Margin="0,0,8,0" ToolTip="Название профиля" />
+                        <TextBox Grid.Column="1" Text="{Binding NewProfileMinutes, UpdateSourceTrigger=PropertyChanged}" Padding="8" Margin="0,0,8,0" ToolTip="Минуты фокуса" />
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddProfileCommand}" IsEnabled="{Binding CanAddProfile}" AutomationProperties.Name="Добавить профиль">
+                            <TextBlock Text="Добавить профиль" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,18,0,0" Padding="22">
+                <StackPanel>
+                    <TextBlock Text="Поведение" FontSize="20" FontWeight="SemiBold" />
+                    <CheckBox Content="Горячие клавиши включены" IsChecked="{Binding HotkeysEnabled, Mode=TwoWay}" Margin="0,14,0,0" />
+                    <CheckBox Content="Показывать уведомления" IsChecked="{Binding NotificationsEnabled, Mode=TwoWay}" Margin="0,10,0,0" />
+                    <TextBlock Text="Ctrl+Alt+F запускает, ставит на паузу или продолжает фокус." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="24,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,18,0,0" Padding="22">
+                <StackPanel>
                     <TextBlock Text="Данные и приватность" FontSize="20" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding DataModeLabel}" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,0" />
-                    <TextBlock Text="{Binding DataSourceLabel}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding DataSourceLabel}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
                     <TextBlock Text="{Binding PrivacyLabel}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                    <WrapPanel Margin="0,18,0,0">
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenDataFolderCommand}" AutomationProperties.Name="Открыть папку данных">
+                            <TextBlock Text="Открыть папку данных" />
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RestoreBackupCommand}" IsEnabled="{Binding HasBackup}" Margin="10,0,0,0" AutomationProperties.Name="Восстановить резервную копию">
+                            <TextBlock Text="Восстановить копию" />
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding BackupLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0" />
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </StackPanel>

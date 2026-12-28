@@ -129,5 +129,38 @@
                 <ContentControl Content="{Binding CurrentPage}" />
             </Border>
         </Grid>
+
+        <Border Grid.ColumnSpan="3"
+                Panel.ZIndex="20"
+                Background="#880F1720"
+                Visibility="{Binding IsOnboardingVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border Style="{StaticResource CardStyle}"
+                    Width="560"
+                    Padding="32"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <Border Background="{DynamicResource AccentSubtleBrush}" CornerRadius="10" Padding="10,6" HorizontalAlignment="Left">
+                        <TextBlock Text="ПЕРВЫЙ ЗАПУСК" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                    <TextBlock Text="Добро пожаловать в FocusGuard" FontSize="28" FontWeight="SemiBold" Margin="0,18,0,0" />
+                    <TextBlock Text="Планируйте блоки фокуса, сохраняйте напоминания и возвращайтесь к активной сессии после перезапуска." FontSize="15" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                    <Border Style="{StaticResource SoftCardStyle}" Padding="14" Margin="0,18,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Локальные данные" FontSize="13" FontWeight="SemiBold" />
+                            <TextBlock Text="Состояние хранится в профиле пользователя Windows и не отправляется в сеть." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                            <TextBlock Text="{Binding DataDirectoryLabel}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding CompleteOnboardingCommand}"
+                            HorizontalAlignment="Left"
+                            Margin="0,22,0,0"
+                            AutomationProperties.Name="Начать работу с FocusGuard">
+                        <TextBlock Text="Начать работу" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </Window>

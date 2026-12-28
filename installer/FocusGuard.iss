@@ -1,6 +1,6 @@
 #define MyAppName "FocusGuard"
 #ifndef MyAppVersion
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #endif
 #define MyAppPublisher "Tesselware Labs"
 #define MyAppExeName "Tesselware.FocusGuard.exe"
@@ -34,5 +34,6 @@ Name: "{autodesktop}\FocusGuard"; Filename: "{app}\{#MyAppExeName}"; Tasks: desk
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Запустить FocusGuard"; Flags: nowait postinstall skipifsilent
+
 
 

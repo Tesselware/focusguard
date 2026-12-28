@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/FocusGuard.Core/FocusGuard.Core.csproj" />
+    <Project Path="src/FocusGuard.Installer/FocusGuard.Installer.csproj" />
     <Project Path="src/FocusGuard/FocusGuard.csproj" />
   </Folder>
   <Folder Name="/tests/">

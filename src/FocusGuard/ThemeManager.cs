@@ -15,7 +15,7 @@ public static class ThemeManager
     public static void Apply(bool isDark)
     {
         IsDark = isDark;
-        var resources = Application.Current.Resources;
+        var resources = System.Windows.Application.Current.Resources;
 
         if (isDark)
         {
@@ -61,7 +61,7 @@ public static class ThemeManager
 
     private static void SetBrush(ResourceDictionary resources, string key, string hex)
     {
-        var color = (Color)ColorConverter.ConvertFromString(hex)!;
-        resources[key] = new SolidColorBrush(color);
+        var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)!;
+        resources[key] = new System.Windows.Media.SolidColorBrush(color);
     }
 }

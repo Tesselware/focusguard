@@ -22,6 +22,26 @@
                     </DockPanel>
                     <TextBlock Text="{Binding SourceLabel}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,16,0,0" />
 
+                    <Border Style="{StaticResource SoftCardStyle}" Padding="14" Margin="0,16,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Text="{Binding NewTitle, UpdateSourceTrigger=PropertyChanged}" Padding="8" Margin="0,0,8,0" ToolTip="Название напоминания" />
+                            <TextBox Grid.Column="1" Text="{Binding NewTime, UpdateSourceTrigger=PropertyChanged}" Padding="8" Margin="0,0,8,0" ToolTip="Время HH:mm" />
+                            <ComboBox Grid.Column="2" SelectedValue="{Binding NewKind}" SelectedValuePath="Tag" Padding="6" Margin="0,0,8,0">
+                                <ComboBoxItem Content="Одноразовое" Tag="once" />
+                                <ComboBoxItem Content="Каждый день" Tag="daily" />
+                            </ComboBox>
+                            <Button Grid.Column="3" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}" AutomationProperties.Name="Добавить напоминание">
+                                <TextBlock Text="Добавить" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
                     <Border Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"
                             Background="{DynamicResource AccentSubtleBrush}"
                             CornerRadius="10"
@@ -61,7 +81,9 @@
                                             <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding KindLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" />
                                         </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="Напоминание" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Padding="10,6" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" AutomationProperties.Name="Удалить напоминание">
+                                            <TextBlock Text="Удалить" />
+                                        </Button>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -73,6 +95,15 @@
                                FontSize="13"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,18,0,0" />
+
+                    <Border Visibility="{Binding HasUndo, Converter={StaticResource BoolToVisibilityConverter}}" Background="{DynamicResource AccentSubtleBrush}" CornerRadius="10" Padding="12" Margin="0,16,0,0">
+                        <DockPanel>
+                            <TextBlock Text="Напоминание удалено" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding UndoDeleteCommand}" AutomationProperties.Name="Отменить удаление">
+                                <TextBlock Text="Отменить" />
+                            </Button>
+                        </DockPanel>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>

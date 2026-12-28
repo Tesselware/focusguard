@@ -1,24 +1,32 @@
-using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using System.Windows.Threading;
 using Tesselware.FocusGuard.Core.Models;
+using Tesselware.FocusGuard.Core.Persistence;
 
 namespace Tesselware.FocusGuard.ViewModels;
 
 public sealed class FocusPageViewModel : PageViewModel, IDisposable
 {
-    private static readonly TimeSpan DefaultDuration = TimeSpan.FromMinutes(25);
     private readonly Func<DateTimeOffset> _now;
+    private readonly FocusGuardStore? _store;
     private readonly DispatcherTimer _timer;
     private FocusSession? _session;
-    private readonly string _sessionPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Tesselware", "FocusGuard", "focus-session.json");
+    private Guid? _completionRaisedSessionId;
 
-    public FocusPageViewModel(Func<DateTimeOffset>? now = null)
+    private TimeSpan DefaultDuration
+    {
+        get
+        {
+            var minutes = _store?.CurrentState.Profiles
+                .FirstOrDefault(profile => profile.Id == _store.CurrentState.ActiveProfileId)?.FocusMinutes ?? 25;
+            return TimeSpan.FromMinutes(Math.Clamp(minutes, 1, 240));
+        }
+    }
+
+    public FocusPageViewModel(FocusGuardStore? store = null, Func<DateTimeOffset>? now = null)
         : base("Фокус", "Сессия сосредоточенной работы")
     {
+        _store = store;
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _timer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -31,6 +39,8 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         ResumeCommand = new RelayCommand(_ => Resume(), _ => CanResume);
         FinishCommand = new RelayCommand(_ => Finish(), _ => CanFinish);
     }
+
+    public event EventHandler<FocusSession>? SessionCompleted;
 
     public RelayCommand StartCommand { get; }
     public RelayCommand PauseCommand { get; }
@@ -60,13 +70,13 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
     {
         FocusSessionStatus.Running => "Отсчёт идёт по целевому времени и не зависит от частоты обновления окна.",
         FocusSessionStatus.Paused => "Время остановлено. После продолжения пауза будет добавлена к целевому окончанию.",
-        FocusSessionStatus.Completed => "Сессия завершена. Можно начать новый блок на 25 минут.",
-        FocusSessionStatus.Cancelled => "Сессия отменена. Можно начать новый блок на 25 минут.",
+        FocusSessionStatus.Completed => $"Сессия завершена. Можно начать новый блок на {DefaultDuration.TotalMinutes:0} минут.",
+        FocusSessionStatus.Cancelled => $"Сессия отменена. Можно начать новый блок на {DefaultDuration.TotalMinutes:0} минут.",
         _ => "Запустите короткий блок и возвращайтесь к одной задаче за раз."
     };
 
     public string DurationLabel => _session is null
-        ? "Пресет 25 минут"
+        ? $"Профиль: {ActiveProfileName} · {DefaultDuration.TotalMinutes:0} минут"
         : $"План: {FormatMinutes(_session.PlannedDuration)}";
 
     public string TimeLabel => FormatClock(DisplayRemaining);
@@ -102,28 +112,30 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
 
     public TimeSpan DisplayRemaining => _session?.RemainingAt(_now()) ?? DefaultDuration;
 
-    public string StartButtonLabel => CanStart ? "Начать 25 минут" : "Сессия идёт";
+    public string StartButtonLabel => CanStart ? $"Начать {DefaultDuration.TotalMinutes:0} минут" : "Сессия идёт";
+    public string ActiveProfileName => _store?.CurrentState.Profiles.FirstOrDefault(profile => profile.Id == _store.CurrentState.ActiveProfileId)?.Name ?? "Классический фокус";
 
     public async Task RestoreAsync()
     {
-        try
+        if (_store is null)
         {
-            if (!File.Exists(_sessionPath)) return;
-            await using var stream = File.OpenRead(_sessionPath);
-            var restored = await JsonSerializer.DeserializeAsync<FocusSession>(stream);
-            if (restored is null) return;
-            _session = restored.Advance(_now());
-            if (_session.Status == FocusSessionStatus.Running) _timer.Start();
-            RefreshProperties();
+            return;
         }
-        catch (JsonException)
+
+        _session = _store.CurrentState.ActiveSession?.Advance(_now());
+        if (_session?.Status == FocusSessionStatus.Running)
         {
-            // Повреждённая локальная сессия не должна ломать запуск приложения.
+            _timer.Start();
         }
-        catch (IOException)
+
+        if (_session?.Status == FocusSessionStatus.Completed)
         {
-            // Файл может быть временно занят другой копией приложения.
+            Persist();
+            RaiseSessionCompleted(_session);
         }
+
+        RefreshProperties();
+        await Task.CompletedTask;
     }
 
     public bool StartFromBlock(FocusBlock block)
@@ -137,6 +149,8 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         StartSession(block.Title, TimeSpan.FromMinutes(block.DurationMinutes));
         return true;
     }
+
+    public void RefreshFromSettings() => RefreshProperties();
 
     public void StartDefault()
     {
@@ -186,6 +200,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         _session = _session.Complete(_now());
         _timer.Stop();
         Persist();
+        RaiseSessionCompleted(_session);
         RefreshProperties();
     }
 
@@ -215,10 +230,11 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         if (_session.Status == FocusSessionStatus.Completed)
         {
             _timer.Stop();
+            Persist();
+            RaiseSessionCompleted(_session);
         }
 
         RefreshProperties();
-        Persist();
     }
 
     private void RefreshProperties()
@@ -233,6 +249,7 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
         OnPropertyChanged(nameof(StatusLabel));
         OnPropertyChanged(nameof(StatusDescription));
         OnPropertyChanged(nameof(DurationLabel));
+        OnPropertyChanged(nameof(ActiveProfileName));
         OnPropertyChanged(nameof(TimeLabel));
         OnPropertyChanged(nameof(RemainingLabel));
         OnPropertyChanged(nameof(TargetLabel));
@@ -247,15 +264,38 @@ public sealed class FocusPageViewModel : PageViewModel, IDisposable
 
     private void Persist()
     {
+        if (_store is null)
+        {
+            return;
+        }
+
+        _store.CurrentState.ActiveSession = _session?.Status is FocusSessionStatus.Running or FocusSessionStatus.Paused
+            ? _session
+            : null;
+        _ = PersistStoreAsync();
+    }
+
+    private async Task PersistStoreAsync()
+    {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_sessionPath)!);
-            File.WriteAllText(_sessionPath, JsonSerializer.Serialize(_session, new JsonSerializerOptions { WriteIndented = true }));
+            await _store!.SaveAsync();
         }
         catch (IOException)
         {
-            // Persistence is best-effort and must not interrupt a running focus session.
+            // Persistence errors must not interrupt a running focus session.
         }
+    }
+
+    private void RaiseSessionCompleted(FocusSession session)
+    {
+        if (_completionRaisedSessionId == session.Id)
+        {
+            return;
+        }
+
+        _completionRaisedSessionId = session.Id;
+        SessionCompleted?.Invoke(this, session);
     }
 
     private static string FormatClock(TimeSpan value)
