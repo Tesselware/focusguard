@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Tesselware/.github/main/assets/tesselware-mark.svg" width="72" alt="Tesselware" />
+</p>
 # Tesselware FocusGuard
 [Product page](https://tesselware.github.io/site/apps/focusguard/) · [Latest release](https://github.com/Tesselware/focusguard/releases/latest) · [Actions](https://github.com/Tesselware/focusguard/actions)
 
