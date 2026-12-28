@@ -1,4 +1,5 @@
 param(
+    [string]$Version = "0.2.0",
     [string]$Runtime = "win-x64",
     [switch]$SelfContained
 )
@@ -7,7 +8,7 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $publishScript = Join-Path $projectRoot "scripts\publish.ps1"
 $publishDirectory = Join-Path $projectRoot "release\publish\$Runtime"
-$zipPath = Join-Path $projectRoot "release\Tesselware-FocusGuard-0.1.0-$Runtime.zip"
+$zipPath = Join-Path $projectRoot "release\Tesselware-FocusGuard-$Version-$Runtime.zip"
 
 $publishArguments = @{
     Configuration = "Release"
@@ -28,3 +29,4 @@ if (-not (Test-Path -LiteralPath $publishDirectory)) {
 
 Compress-Archive -Path (Join-Path $publishDirectory "*") -DestinationPath $zipPath -Force
 Write-Host "Portable ZIP created at $zipPath"
+

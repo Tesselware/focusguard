@@ -1,5 +1,5 @@
-﻿Tesselware FocusGuard
-Version: 0.1.0
+Tesselware FocusGuard
+Version: 0.2.0
 Runtime: win-x64
 Configuration: Release
-Self-contained: false
+Self-contained: true

@@ -1,4 +1,5 @@
 param(
+    [string]$Version = "0.2.0",
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
@@ -17,7 +18,7 @@ if (-not (Test-Path -LiteralPath $project)) {
 
 New-Item -ItemType Directory -Force -Path $publishDirectory | Out-Null
 
-Write-Host "Publishing Tesselware FocusGuard 0.1.0 for $Runtime"
+Write-Host "Publishing Tesselware FocusGuard $Version for $Runtime"
 & dotnet publish $project `
     --configuration $Configuration `
     --runtime $Runtime `
@@ -30,10 +31,11 @@ if ($LASTEXITCODE -ne 0) {
 
 @"
 Tesselware FocusGuard
-Version: 0.1.0
+Version: $Version
 Runtime: $Runtime
 Configuration: $Configuration
 Self-contained: $selfContainedValue
 "@ | Set-Content -Encoding UTF8 (Join-Path $publishDirectory "BUILD-INFO.txt")
 
 Write-Host "Published files are in $publishDirectory"
+

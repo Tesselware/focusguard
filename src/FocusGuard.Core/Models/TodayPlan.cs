@@ -28,7 +28,9 @@ public sealed record ReminderItem(
     string Id,
     string Title,
     string Time,
-    string Kind)
+    string Kind,
+    bool IsEnabled = true,
+    string? Note = null)
 {
     [JsonIgnore]
     public string KindLabel => string.Equals(Kind, "daily", StringComparison.OrdinalIgnoreCase)

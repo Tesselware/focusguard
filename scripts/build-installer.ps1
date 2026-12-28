@@ -1,4 +1,5 @@
 param(
+    [string]$Version = "0.2.0",
     [switch]$Package,
     [string]$Runtime = "win-x64"
 )
@@ -39,3 +40,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Installer created in $(Join-Path $projectRoot 'release\installer')"
+
